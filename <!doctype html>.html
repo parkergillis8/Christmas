@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Treasure Challenge</title>
+  <style>
+    :root {
+      --bg0: #070a12;
+      --bg1: #0b1020;
+      --card: rgba(255,255,255,0.07);
+      --cardBorder: rgba(255,255,255,0.14);
+      --text: #eaf0ff;
+      --muted: rgba(234,240,255,0.80);
+      --muted2: rgba(234,240,255,0.65);
+      --accent: rgba(138,180,248,0.85);
+      --accentSoft: rgba(138,180,248,0.20);
+      --danger: #ffb3b3;
+      --warn: #ffd7a8;
+      --ok: #b8ffcc;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      background:
+        radial-gradient(1200px 700px at 10% 10%, rgba(138,180,248,0.18), transparent 55%),
+        radial-gradient(900px 600px at 90% 15%, rgba(184,255,204,0.10), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* makes it feel "locked" */
+    body { overflow: hidden; }
+
+    .wrap {
+      min-height: 100%;
+      display: grid;
+      place-items: center;
+      padding: 22px;
+    }
+
+    .card {
+      width: min(920px, 94vw);
+      border-radius: 20px;
+      background: var(--card);
+      border: 1px solid var(--cardBorder);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+      padding: clamp(18px, 3.2vw, 34px);
+      backdrop-filter: blur(8px);
+    }
+
+    .hero {
+      display: grid;
+      gap: 10px;
+      justify-items: center;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(22px, 3.1vw, 34px);
+      letter-spacing: 0.2px;
+      line-height: 1.15;
+    }
+
+    .sub {
+      opacity: 1;
+      color: var(--muted);
+      line-height: 1.65;
+      font-size: clamp(15px, 1.9vw, 18px);
+      white-space: pre-line;
+      max-width: 70ch;
+    }
+
+    .divider {
+      height: 1px;
+      background: rgba(255,255,255,0.12);
+      margin: 18px 0;
+    }
+
+    .row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      background: rgba(0,0,0,0.26);
+      border: 1px solid rgba(255,255,255,0.16);
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .pill span { color: var(--text); }
+
+    .q {
+      font-size: clamp(17px, 2.2vw, 22px);
+      line-height: 1.45;
+      margin: 0;
+      white-space: pre-line;
+      color: var(--text);
+    }
+
+    input[type="text"], input#answer {
+      width: min(560px, 100%);
+      padding: 14px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(0,0,0,0.32);
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+    }
+
+    input#answer:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(138,180,248,0.22);
+    }
+
+    button {
+      padding: 13px 18px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.20);
+      background: var(--accentSoft);
+      color: var(--text);
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 120ms ease, background 120ms ease, border-color 120ms ease;
+    }
+
+    button:hover {
+      background: rgba(138,180,248,0.28);
+      border-color: rgba(138,180,248,0.45);
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .hint {
+      color: var(--muted2);
+      margin-top: 10px;
+      line-height: 1.55;
+      white-space: pre-line;
+      font-size: 14px;
+      max-width: 80ch;
+    }
+
+    .msg {
+      margin-top: 12px;
+      min-height: 22px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+
+    .ok { color: var(--ok); }
+    .no { color: var(--danger); }
+
+    .tiny {
+      color: var(--muted2);
+      font-size: 12px;
+      margin-top: 14px;
+    }
+
+    .final {
+      font-size: clamp(18px, 2.4vw, 26px);
+      line-height: 1.55;
+      color: var(--text);
+      max-width: 70ch;
+    }
+
+    /* MCQ styling */
+    #choices {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+      width: 100%;
+    }
+
+    #choices label {
+      width: 100%;
+      padding: 12px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(0,0,0,0.18);
+      cursor: pointer;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    #choices label:hover {
+      border-color: rgba(138,180,248,0.45);
+      background: rgba(138,180,248,0.10);
+    }
+
+    #choices input[type="radio"] {
+      transform: scale(1.15);
+      accent-color: rgba(138,180,248,0.95);
+      margin-top: 3px;
+    }
+
+    /* Mobile tweaks */
+    @media (max-width: 520px) {
+      .pill { width: 100%; justify-content: space-between; }
+      button { width: 100%; }
+    }
+
+    /* Fade transitions for question changes */
+    #main {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity 220ms ease, transform 220ms ease;
+      will-change: opacity, transform;
+    }
+
+    #main.fading {
+      opacity: 0;
+      transform: translateY(6px);
+      pointer-events: none;
+    }
+
+    /* Large corner timer */
+    #cornerTimer {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 9999;
+      font-size: 44px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(0,0,0,0.30);
+      color: var(--text);
+      box-shadow: 0 14px 34px rgba(0,0,0,0.45);
+      user-select: none;
+      -webkit-user-select: none;
+      display: none;
+    }
+
+    #cornerTimer.warn { color: var(--warn); }
+    #cornerTimer.danger { color: var(--danger); }
+
+    /* Red flash on timeout */
+    #boomOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9998;
+      background: rgba(255,0,0,0);
+      pointer-events: none;
+      transition: background 120ms ease;
+    }
+
+    body.boom #boomOverlay {
+      background: rgba(255,0,0,0.55);
+    }
+  </style>
+</head>
+<body>
+  <div id="cornerTimer" aria-label="Time remaining">15</div>
+  <div id="boomOverlay" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <div class="card" id="card">
+      <div class="hero">
+        <h1>🎁 Congrats, you’ve claimed the “best prize of all”…</h1>
+      </div>
+
+      <div class="sub" id="intro">
+Behold, brave seeker—step up to the test,
+A gift from the greatest cousin… yes, I’m the best.
+
+But wait—before you celebrate, laugh, or flex,
+Let’s see if you know me… what happens next?
+
+Answer these questions, don’t fumble the plot,
+Get them all right and you’ll earn what you sought:
+My respect, your Christmas gift, and serious cheer—
+Mess it up and… well… you’ll restart right here.
+
+Rules:
+• You get 15 seconds per question.
+• Pick carefully—spelling counts when you type.
+• You can’t move on until you answer correctly.
+
+Tap Begin when you’re ready.
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="row" id="statusRow" style="display:none;">
+        <div class="pill">Question: <span id="qNum">1</span>/<span id="qTotal">3</span></div>
+        <div class="pill">Attempts: <span id="attempts">0</span></div>
+      </div>
+
+      <div id="main">
+        <div class="row">
+          <button id="beginBtn">Begin</button>
+          <button id="fsBtn" title="Recommended">Go Full Screen</button>
+        </div>
+        <div class="tiny">Tip: Full screen makes this feel extra “official.”</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // =====================
+  //   CONFIG
+  // =====================
+
+  const QUESTIONS = [
+    {
+      q: "Can you name the four colleges in which Parker has attended, in order?",
+      hint: "Pick the correct sequence.",
+      type: "mcq",
+      options: [
+        "University of Iowa → College of DuPage → UIC → UT Austin",
+        "College of DuPage → University of Iowa → UIC → UT Austin",
+        "University of Iowa → UIC → College of DuPage → UT Austin",
+        "University of Iowa → College of DuPage → UT Austin → UIC"
+      ],
+      correctIndex: 0
+    },
+    {
+      q: "When is my Birthday, and how old am I?",
+      hint: "Choose the exact combo.",
+      type: "mcq",
+      options: [
+        "January 16th, and 23 years old",
+        "June 9th, and 23 years old",
+        "April 6th, and 22 years old",
+        "September 28th, and 24 years old"
+      ],
+      correctIndex: 0
+    },
+    {
+      q: "What sport do I say I could defeat both Ethan and Uncle Pete in?",
+      hint: "Pick the best answer.",
+      type: "mcq",
+      options: [
+        "Soccer",
+        "Golf",
+        "Real-Life Quidditch",
+        "All of the above"
+      ],
+      correctIndex: 3
+    },
+    {
+      q: "What am I allergic to?",
+      hint: "One word.",
+      type: "text",
+      answers: [
+        "peanuts",
+        "peanut"
+      ]
+    },
+    {
+      q: "What food do I eat every day?",
+      hint: "Pick the best answer.",
+      type: "mcq",
+      options: [
+        "Eggs and sourdough",
+        "Pop tarts",
+        "No fucking clue",
+        "Probably not vegetables"
+      ],
+      correctIndex: 0
+    },
+    {
+      q: "What ornament did Grandma get me when I dropped out of college?",
+      hint: "Choose the ornament.",
+      type: "mcq",
+      options: [
+        "A Thumbs Up Ornament",
+        "A COD Ornament",
+        "Nothing at all because she was disappointed"
+      ],
+      correctIndex: 1
+    }
+  ];
+
+  const SUCCESS_MESSAGE = `
+    <div class="final">
+      ✅ <b>Victory!</b> You cracked the code with brains and style.<br/><br/>
+      Your gift is hidden <b>in the garage</b> — go search where the tools might pile.
+    </div>`;
+
+  // =====================
+  //   DOM
+  // =====================
+
+  const beginBtn = document.getElementById("beginBtn");
+  const fsBtn = document.getElementById("fsBtn");
+  const main = document.getElementById("main");
+  const statusRow = document.getElementById("statusRow");
+  const qNumEl = document.getElementById("qNum");
+  const qTotalEl = document.getElementById("qTotal");
+  const attemptsEl = document.getElementById("attempts");
+  const intro = document.getElementById("intro");
+  const cornerTimerEl = document.getElementById("cornerTimer");
+
+  // =====================
+  //   STATE
+  // =====================
+
+  let qIndex = 0;
+  let attempts = 0;
+  let started = false;
+
+  let seconds = 15;
+  let timer = null;
+  const SECONDS_PER_QUESTION = 15;
+
+  let audioCtx = null; // created on Begin (user gesture)
+
+  // Game-show background music state
+  let musicGain = null;
+  let musicInterval = null;
+  let musicPlaying = false;
+
+  // Jeopardy MP3 background music (local file)
+  const JEOPARDY_MP3_URL = "file:///Users/parkergillis/Desktop/Jeopardy-theme-song/Jeopardy-theme-song.mp3";
+  let jeopardyAudio = null;
+
+  // =====================
+  //   UTILS
+  // =====================
+
+  function normalize(s) {
+    return (s || "")
+      .toLowerCase()
+      .trim()
+      .replace(/[“”"']/g, "")
+      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ");
+  }
+
+  function checkTextAnswer(guessRaw, answers) {
+    const guess = normalize(guessRaw);
+    return (answers || []).map(normalize).includes(guess);
+  }
+
+  function checkMCQ(selectedIndex, correctIndex) {
+    return Number(selectedIndex) === Number(correctIndex);
+  }
+
+  function swapMainWithFade(renderFn, afterFn) {
+    main.classList.add("fading");
+    setTimeout(() => {
+      renderFn();
+      void main.offsetHeight;
+      main.classList.remove("fading");
+      if (typeof afterFn === "function") setTimeout(afterFn, 0);
+    }, 230);
+  }
+
+  function setCornerTimerDisplay() {
+    cornerTimerEl.textContent = String(seconds);
+    cornerTimerEl.classList.remove("warn", "danger");
+    if (seconds <= 7) cornerTimerEl.classList.add("warn");
+    if (seconds <= 3) cornerTimerEl.classList.add("danger");
+  }
+
+  function ensureAudioContext() {
+    try {
+      if (!audioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioCtx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    } catch (e) {
+      audioCtx = null;
+    }
+  }
+
+  function playAlarmSound() {
+    // Warning alarm via Web Audio (no external files)
+    // A short repeating beep with a little vibrato.
+    try {
+      ensureAudioContext();
+      if (!audioCtx) return;
+
+      const ctx = audioCtx;
+      const start = ctx.currentTime;
+
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0.0001, start);
+      master.gain.exponentialRampToValueAtTime(0.55, start + 0.03);
+      master.gain.exponentialRampToValueAtTime(0.0001, start + 1.10);
+      master.connect(ctx.destination);
+
+      // Build 3 quick beeps: 0–0.20, 0.35–0.55, 0.70–0.90
+      const beeps = [
+        [0.00, 0.20],
+        [0.35, 0.55],
+        [0.70, 0.90]
+      ];
+
+      beeps.forEach(([t0, t1]) => {
+        const osc = ctx.createOscillator();
+        osc.type = "square";
+
+        // Slight vibrato using frequency automation
+        const base = 880; // A5
+        osc.frequency.setValueAtTime(base, start + t0);
+        osc.frequency.setValueAtTime(base * 1.06, start + t0 + 0.05);
+        osc.frequency.setValueAtTime(base, start + t0 + 0.10);
+        osc.frequency.setValueAtTime(base * 1.06, start + t0 + 0.15);
+        osc.frequency.setValueAtTime(base, start + t1);
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, start + t0);
+        g.gain.exponentialRampToValueAtTime(0.20, start + t0 + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + t1);
+
+        // Tame harshness
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(2200, start + t0);
+
+        osc.connect(filter);
+        filter.connect(g);
+        g.connect(master);
+
+        osc.start(start + t0);
+        osc.stop(start + t1 + 0.02);
+      });
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  // =====================
+  //   GAME SHOW MUSIC
+  // =====================
+
+  function startGameShowMusic() {
+    try {
+      ensureAudioContext();
+      if (!audioCtx || musicPlaying) return;
+
+      // master gain for music
+      musicGain = audioCtx.createGain();
+      musicGain.gain.value = 0.0; // fade in
+      musicGain.connect(audioCtx.destination);
+
+      // Jeopardy-style repeating arpeggio (C–E–G–E)
+      const notes = [523.25, 659.25, 783.99, 659.25];
+      let step = 0;
+
+      function playNote() {
+        if (!musicPlaying || !audioCtx) return;
+
+        const osc = audioCtx.createOscillator();
+        osc.type = "triangle";
+        osc.frequency.value = notes[step % notes.length];
+
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.08, audioCtx.currentTime + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.45);
+
+        osc.connect(g);
+        g.connect(musicGain);
+
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.5);
+
+        step++;
+      }
+
+      musicPlaying = true;
+      musicInterval = setInterval(playNote, 520);
+
+      // fade in
+      musicGain.gain.linearRampToValueAtTime(0.20, audioCtx.currentTime + 1.0);
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  function stopGameShowMusic() {
+    try {
+      musicPlaying = false;
+      if (musicInterval) {
+        clearInterval(musicInterval);
+        musicInterval = null;
+      }
+      if (musicGain && audioCtx) {
+        musicGain.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + 0.25);
+      }
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  async function startJeopardyAudio() {
+    try {
+      // Create once
+      if (!jeopardyAudio) {
+        jeopardyAudio = new Audio();
+        jeopardyAudio.src = JEOPARDY_MP3_URL;
+        jeopardyAudio.loop = true;
+        jeopardyAudio.preload = "auto";
+        jeopardyAudio.volume = 0.12;
+      }
+
+      // If the synth music is running, stop it to avoid overlap
+      stopGameShowMusic();
+
+      // Attempt to play (may fail if browser blocks file URLs or autoplay)
+      await jeopardyAudio.play();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function stopJeopardyAudio() {
+    try {
+      if (!jeopardyAudio) return;
+      jeopardyAudio.pause();
+      jeopardyAudio.currentTime = 0;
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  function stopQuestionTimer() {
+    clearInterval(timer);
+    timer = null;
+  }
+
+  function explodeAndRestart() {
+    stopQuestionTimer();
+    stopGameShowMusic();
+    stopJeopardyAudio();
+
+    document.body.classList.add("boom");
+    playAlarmSound();
+
+    started = false;
+    statusRow.style.display = "none";
+
+    swapMainWithFade(() => {
+      main.innerHTML = `
+        <div class="final">
+          🚨 <b>TIME’S UP!</b> Alarm triggered.<br/><br/>
+          You must restart and try again.
+        </div>
+        <div class="divider"></div>
+        <div class="row">
+          <button id="restart">Restart</button>
+        </div>
+      `;
+    }, () => {
+      const r = document.getElementById("restart");
+      if (r) r.addEventListener("click", () => location.reload());
+    });
+
+    setTimeout(() => {
+      document.body.classList.remove("boom");
+    }, 900);
+  }
+
+  function startQuestionTimer() {
+    stopQuestionTimer();
+    seconds = SECONDS_PER_QUESTION;
+    setCornerTimerDisplay();
+
+    timer = setInterval(() => {
+      seconds--;
+      setCornerTimerDisplay();
+      if (seconds <= 0) explodeAndRestart();
+    }, 1000);
+  }
+
+  // =====================
+  //   LOCKDOWN FEEL
+  // =====================
+
+  window.addEventListener("beforeunload", (e) => {
+    if (started) { e.preventDefault(); e.returnValue = ""; }
+  });
+
+  document.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "F5" || (e.key.toLowerCase() === "r" && (e.ctrlKey || e.metaKey))) {
+      e.preventDefault();
+    }
+    if (e.key === "Backspace" && document.activeElement.tagName !== "INPUT") {
+      e.preventDefault();
+    }
+  });
+
+  // =====================
+  //   RENDER
+  // =====================
+
+  function renderQuestion() {
+    const item = QUESTIONS[qIndex];
+
+    qNumEl.textContent = String(qIndex + 1);
+    attemptsEl.textContent = String(attempts);
+
+    const isMCQ = item.type === "mcq";
+
+    const contentHtml = isMCQ
+      ? `
+        <div class="divider"></div>
+        <div id="choices">
+          ${item.options.map((opt, i) => `
+            <label>
+              <input type="radio" name="mcq" value="${i}" />
+              <span>${opt}</span>
+            </label>
+          `).join("")}
+        </div>
+        <div class="row" style="margin-top: 14px;">
+          <button id="submit">Submit</button>
+        </div>
+      `
+      : `
+        <div class="divider"></div>
+        <div class="row">
+          <input id="answer" autocomplete="off" spellcheck="false" placeholder="Type your answer here..." />
+          <button id="submit">Submit</button>
+        </div>
+      `;
+
+    swapMainWithFade(() => {
+      main.innerHTML = `
+        <p class="q">${item.q}</p>
+        ${contentHtml}
+        <div class="hint">Hint: ${item.hint}</div>
+        <div class="msg" id="msg"></div>
+        <div class="tiny">Note: You can’t proceed until the answer is correct.</div>
+      `;
+    }, () => {
+      // Each question starts its own 15-second timer
+      startQuestionTimer();
+
+      const answerEl = document.getElementById("answer");
+      const submitBtn = document.getElementById("submit");
+      const msgEl = document.getElementById("msg");
+      const radioEls = Array.from(document.querySelectorAll('input[name="mcq"]'));
+
+      if (!submitBtn || !msgEl) return;
+      if (answerEl) answerEl.focus();
+
+      function lockInputs(disabled) {
+        if (answerEl) answerEl.disabled = disabled;
+        submitBtn.disabled = disabled;
+        radioEls.forEach(r => r.disabled = disabled);
+      }
+
+      function check() {
+        attempts++;
+        attemptsEl.textContent = String(attempts);
+
+        let ok = false;
+        let feedback = null;
+
+        if (item.type === "mcq") {
+          const selected = document.querySelector('input[name="mcq"]:checked');
+          if (!selected) {
+            ok = false;
+            feedback = "Pick one option first.";
+          } else {
+            ok = checkMCQ(selected.value, item.correctIndex);
+          }
+        } else {
+          ok = checkTextAnswer(answerEl ? answerEl.value : "", item.answers);
+        }
+
+        if (ok) {
+          msgEl.textContent = "Correct ✅";
+          msgEl.className = "msg ok";
+
+          // Move on after a short confirmation
+          setTimeout(() => {
+            qIndex++;
+            if (qIndex >= QUESTIONS.length) {
+              stopGameShowMusic();
+              stopJeopardyAudio();
+              stopQuestionTimer();
+              started = false;
+              statusRow.style.display = "none";
+
+              swapMainWithFade(() => {
+                main.innerHTML = SUCCESS_MESSAGE + `
+                  <div class=\"divider\"></div>
+                  <div class=\"row\"><button id=\"restart\">Restart</button></div>
+                `;
+              }, () => {
+                const r = document.getElementById("restart");
+                if (r) r.addEventListener("click", () => location.reload());
+              });
+            } else {
+              renderQuestion();
+            }
+          }, 350);
+        } else {
+          msgEl.textContent = feedback || "Nope ❌ Try again.";
+          msgEl.className = "msg no";
+
+          // Optional lockout after too many attempts (global across run)
+          const MAX_WRONG = 10;
+          const LOCK_MS = 15000;
+          if (attempts >= MAX_WRONG) {
+            lockInputs(true);
+            msgEl.textContent = `🚫 Too many attempts — locked for ${LOCK_MS / 1000}s.`;
+            setTimeout(() => {
+              lockInputs(false);
+              if (answerEl) answerEl.focus();
+              msgEl.textContent = "Okay, try again.";
+              msgEl.className = "msg";
+            }, LOCK_MS);
+          } else {
+            if (answerEl) answerEl.select();
+          }
+        }
+      }
+
+      submitBtn.addEventListener("click", check);
+      if (answerEl) {
+        answerEl.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") check();
+        });
+      }
+    });
+  }
+
+  async function goFullscreen() {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  fsBtn.addEventListener("click", goFullscreen);
+
+beginBtn.addEventListener("click", async () => {
+  await goFullscreen();
+
+  ensureAudioContext();
+
+  // Try the Jeopardy MP3 first; if it can't play (common with file:// restrictions), fall back to synth music
+  const ok = await startJeopardyAudio();
+  if (!ok) startGameShowMusic();
+
+  started = true;
+  cornerTimerEl.style.display = "block";
+
+  intro.style.display = "none";
+  statusRow.style.display = "flex";
+
+  qIndex = 0;
+  attempts = 0;
+  attemptsEl.textContent = "0";
+  if (qTotalEl) qTotalEl.textContent = String(QUESTIONS.length);
+
+  seconds = SECONDS_PER_QUESTION;
+  setCornerTimerDisplay();
+
+  renderQuestion();
+});
+</script>
+</body>
+</html>
